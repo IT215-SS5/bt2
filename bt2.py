@@ -1,20 +1,36 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status, HTTPException
+from pydantic import BaseModel
 app = FastAPI()
-orders = [
-    {"id": 1, "customer_name": "Nguyễn Văn An", "total": 250000, "status": "pending"},
-    {"id": 2, "customer_name": "Trần Thị Bình", "total": 500000, "status": "paid"},
-    {"id": 3, "customer_name": "Lê Văn Cường", "total": 150000, "status": "cancelled"},
-    {"id": 4, "customer_name": "Phạm Thị Dung", "total": 320000, "status": "pending"}
+enrollments = [
+    {
+        "id": 1,
+        "student_id": "SV001",
+        "course_id": 1
+    },
+    {
+        "id": 2,
+        "student_id": "SV002",
+        "course_id": 1
+    }
 ]
-@app.get("/orders/status/{status}")
-def get_orders_by_status(status: str):
-    valid_statuses = ["pending", "paid", "cancelled"]
-    if status not in valid_statuses:
-        return {"message": "Trạng thái đơn hàng không hợp lệ"}
-        
-    filtered_orders = []
-    for order in orders:
-        if order["status"] == status:
-            filtered_orders.append(order)
-            
-    return filtered_orders
+class EnrollmentCreate(BaseModel):
+    student_id: str
+    course_id: int
+@app.post("/enrollments", status_code=status.HTTP_201_CREATED)
+def create_enrollment(enrollment: EnrollmentCreate):
+    for enroll in enrollments:
+        if enroll['student_id'] == enrollment.student_id and enroll['course_id'] == enrollment.course_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, 
+                detail="Sinh viên này đã đăng kí khóa học này !!"
+            )
+    new_enrollment = {
+        "id": len(enrollments) + 1,
+        "student_id": enrollment.student_id,
+        "course_id": enrollment.course_id
+    }
+    enrollments.append(new_enrollment)
+    return {
+        "message": "Enroll successfully",
+        "data": new_enrollment
+    }
